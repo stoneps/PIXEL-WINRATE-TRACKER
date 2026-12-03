@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10121d">
+  <meta name="description" content="PIXEL TRACKER — arcade-style win/loss tracker">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>PIXEL TRACKER</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto+Mono:wght@400;500;700&display=swap');
+    :root{--bg:#10121d;--panel:#1b2031;--panel2:#242b40;--line:#3a4563;--cyan:#54e6e2;--pink:#ff5d9e;--green:#65ef9b;--yellow:#ffe66d;--muted:#9aa6c4;--white:#f4f7ff;--shadow:#080a12}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#10121d 0%,#151a2a 100%);color:var(--white);font-family:'Roboto Mono',monospace;padding:20px 14px calc(28px + env(safe-area-inset-bottom));}
+    .wrap{max-width:520px;margin:0 auto}
+    .top{display:flex;justify-content:space-between;align-items:center;margin:5px 0 18px;gap:10px}
+    h1{font:14px 'Press Start 2P',monospace;line-height:1.7;color:var(--cyan);margin:0;text-shadow:3px 3px 0 #174b5a}
+    .status{font:9px 'Press Start 2P',monospace;color:var(--yellow);border:1px solid #6b613b;padding:8px 9px;background:#292638;white-space:nowrap}
+    .panel{background:var(--panel);border:2px solid var(--line);box-shadow:5px 5px 0 var(--shadow);padding:17px;margin-bottom:15px;position:relative}
+    .eyebrow{font:9px 'Press Start 2P',monospace;color:var(--muted);letter-spacing:.4px;text-align:center;margin:0 0 13px}
+    .rate{font:clamp(34px,10vw,52px) 'Press Start 2P',monospace;text-align:center;color:var(--yellow);text-shadow:4px 4px 0 #675324;margin:0 0 8px}
+    .sub{text-align:center;color:var(--muted);font-size:11px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+    .stat{background:var(--panel2);padding:14px 10px;border:1px solid var(--line);text-align:center}
+    .num{font:25px 'Press Start 2P',monospace;margin-bottom:10px}
+    .num.win{color:var(--green)}.num.loss{color:var(--pink)}
+    .label{font:9px 'Press Start 2P',monospace;color:var(--muted)}
+    .bar{height:13px;background:#3b263e;border:1px solid #59617b;margin-top:17px;display:flex;overflow:hidden}
+    .bar-win{background:var(--green);width:0;transition:width .2s}
+    .bar-loss{background:var(--pink);flex:1}
+    .bar-caption{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:7px}
+    .buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+    button{font-family:'Press Start 2P',monospace;border:0;cursor:pointer;touch-action:manipulation}
+    .record{min-height:92px;padding:14px 8px;box-shadow:4px 4px 0 var(--shadow);transition:transform .08s}
+    .record:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--shadow)}
+    .record strong{display:block;font-size:15px;margin-bottom:10px}
+    .record small{font:9px 'Roboto Mono',monospace;letter-spacing:.5px}
+    .win-btn{background:var(--green);color:#10251b}.loss-btn{background:var(--pink);color:#2a1020}
+    .section-title{font:10px 'Press Start 2P',monospace;color:var(--cyan);margin:0 0 14px}
+    .streaks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .streak{background:var(--panel2);border:1px solid var(--line);padding:12px}
+    .streak .value{font:18px 'Press Start 2P',monospace;margin:8px 0;color:var(--yellow)}
+    .streak .hint{font-size:10px;color:var(--muted)}
+    .history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .history-head .section-title{margin:0}
+    .history{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto}
+    .entry{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:10px;background:var(--panel2);padding:10px;border:1px solid var(--line);font-size:11px}
+    .tag{font:9px 'Press Start 2P',monospace;padding:7px 5px;text-align:center}
+    .tag.WIN{color:var(--green);background:#18392c}.tag.LOSS{color:var(--pink);background:#402034}
+    .entry .date{color:var(--muted);font-size:10px}
+    .empty{text-align:center;color:var(--muted);font-size:11px;padding:18px 4px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+    .utility{background:#303951;color:var(--white);border:1px solid #596782;padding:10px 12px;font-size:9px}
+    .utility:active{transform:translateY(1px)}
+    .foot{text-align:center;color:#687391;font-size:9px;margin:18px 0 0}
+    .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#e8f7ff;color:#10121d;padding:11px 15px;font-weight:700;font-size:11px;transition:.2s;pointer-events:none;z-index:4}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(min-width:480px){body{padding-top:30px}.panel{padding:20px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>PIXEL<br>TRACKER</h1><div class="status">● PLAYER 1</div></header>
+  <section class="panel">
+    <p class="eyebrow">WIN RATE</p>
+    <div class="rate" id="rate">0.0%</div>
+    <div class="sub"><span id="total">0</span> MATCHES PLAYED</div>
+    <div class="stats">
+      <div class="stat"><div class="num win" id="wins">0</div><div class="label">WINS</div></div>
+      <div class="stat"><div class="num loss" id="losses">0</div><div class="label">LOSSES</div></div>
+    </div>
+    <div class="bar"><div class="bar-win" id="winBar"></div><div class="bar-loss" id="lossBar"></div></div>
+    <div class="bar-caption"><span id="winPct">0% W</span><span id="lossPct">0% L</span></div>
+  </section>
+  <div class="buttons">
+    <button class="record win-btn" id="addWin"><strong>▲ WIN</strong><small>ADD VICTORY</small></button>
+    <button class="record loss-btn" id="addLoss"><strong>▼ LOSS</strong><small>ADD DEFEAT</small></button>
+  </div>
+  <section class="panel">
+    <h2 class="section-title">STREAK STATUS</h2>
+    <div class="streaks">
+      <div class="streak"><div class="label">CURRENT STREAK</div><div class="value" id="currentStreak">—</div><div class="hint" id="currentHint">No matches yet</div></div>
+      <div class="streak"><div class="label">BEST WIN STREAK</div><div class="value" id="bestStreak">0</div><div class="hint">Wins in a row</div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="history-head"><h2 class="section-title">MATCH LOG</h2><span class="label" id="historyCount">0 ENTRIES</span></div>
+    <div class="history" id="history"><div class="empty">NO MATCHES RECORDED.<br>YOUR STORY STARTS HERE.</div></div>
+    <div class="actions">
+      <button class="utility" id="undo">↶ UNDO LAST</button>
+      <button class="utility" id="export">↓ EXPORT CSV</button>
+      <button class="utility" id="reset">RESET ALL</button>
+    </div>
+  </section>
+  <p class="foot">PIXEL TRACKER v1.0 · YOUR RECORD STAYS ON THIS DEVICE</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const KEY = 'pixel-tracker-v1';
+  let matches = [];
+  try { matches = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(matches)) matches = []; } catch (_) { matches = []; }
+  const $ = id => document.getElementById(id);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(matches)); } catch (_) { toast('Could not save on this device'); } };
+  let toastTimer;
+  function toast(message) {
+    $('toast').textContent = message; $('toast').classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1700);
+  }
+  function add(result) {
+    matches.unshift({result, time: new Date().toISOString()});
+    save(); render(); toast(result === 'WIN' ? 'VICTORY RECORDED!' : 'MATCH LOGGED');
+  }
+  function render() {
+    const wins = matches.filter(m => m.result === 'WIN').length;
+    const losses = matches.length - wins;
+    const rate = matches.length ? wins / matches.length * 100 : 0;
+    $('rate').textContent = rate.toFixed(1) + '%';
+    $('total').textContent = matches.length;
+    $('wins').textContent = wins; $('losses').textContent = losses;
+    $('winBar').style.width = rate + '%';
+    $('lossBar').style.flex = losses ? '1' : '0';
+    $('winPct').textContent = Math.round(rate) + '% W';
+    $('lossPct').textContent = Math.round(100-rate) + '% L';
+    let current = 0, currentResult = matches[0]?.result || null, best = 0, run = 0, previous = null;
+    for (const m of matches) {
+      if (m.result === previous) run++; else { previous = m.result; run = 1; }
+      if (m.result === 'WIN') best = Math.max(best, run);
+    }
+    if (currentResult) { for (const m of matches) { if (m.result !== currentResult) break; current++; } }
+    $('currentStreak').textContent = current ? current + (currentResult === 'WIN' ? ' W' : ' L') : '—';
+    $('currentHint').textContent = current ? (currentResult === 'WIN' ? 'Keep it going!' : 'Next one is yours') : 'No matches yet';
+    $('bestStreak').textContent = best;
+    $('historyCount').textContent = matches.length + ' ENTRIES';
+    const history = $('history');
+    if (!matches.length) history.innerHTML = '<div class="empty">NO MATCHES RECORDED.<br>YOUR STORY STARTS HERE.</div>';
+    else history.innerHTML = matches.slice(0,100).map((m,i) => {
+      const d = new Date(m.time);
+      const date = Number.isNaN(d.getTime()) ? '' : d.toLocaleString([], {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      return `<div class="entry"><span class="tag ${m.result}">${m.result}</span><span> MATCH #${matches.length-i}<br><span class="date">${date}</span></span><span class="date"> ${i===0?'LATEST':''}</span></div>`;
+    }).join('');
+  }
+  $('addWin').addEventListener('click', () => add('WIN'));
+  $('addLoss').addEventListener('click', () => add('LOSS'));
+  $('undo').addEventListener('click', () => {
+    if (!matches.length) return toast('NOTHING TO UNDO');
+    matches.shift(); save(); render(); toast('LAST MATCH UNDONE');
+  });
+  $('reset').addEventListener('click', () => {
+    if (!matches.length) return toast('ALREADY CLEAR');
+    if (confirm('Reset all wins, losses, streaks and match history? This cannot be undone.')) {
+      matches = []; save(); render(); toast('TRACKER RESET');
+    }
+  });
+  $('export').addEventListener('click', () => {
+    if (!matches.length) return toast('NO MATCHES TO EXPORT');
+    const rows = [['Match','Result','Date'], ...matches.slice().reverse().map((m,i) => [i+1,m.result,m.time])];
+    const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"','""') + '"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = 'pixel-tracker-history.csv'; a.click(); URL.revokeObjectURL(url);
+    toast('CSV EXPORTED');
+  });
+  render();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
